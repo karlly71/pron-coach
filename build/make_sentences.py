@@ -88,8 +88,37 @@ def timmerman():
     return {"id": "timmerman", "title": "Timmerman 면담", "sections": [s for s in sections if s["items"]]}
 
 
+def team():
+    """의료진 소통 문장: '### N. 제목' / '> Q: 상대 말' / 'N. English — 한국어'"""
+    text = (MAT / "team_communication_CNS.md").read_text(encoding="utf-8")
+    sections, cur = [], None
+    for line in text.splitlines():
+        m = re.match(r"^### (\d+)\.\s*(.+)$", line)
+        if m:
+            cur = {"id": f"c{m.group(1)}", "title": f"{m.group(1)}. {m.group(2).strip()}", "context": "", "items": []}
+            sections.append(cur)
+            continue
+        if cur is None:
+            continue
+        m = re.match(r"^>\s*Q:\s*(.+)$", line)
+        if m:
+            cur["context"] = m.group(1).strip()
+            continue
+        m = re.match(r"^(\d+)\.\s+(.+)$", line)
+        if m:
+            # 한국어 쪽이 영어 용어로 시작할 수 있어서 마지막 ' — '로 나눈다
+            en, _, ko = m.group(2).rpartition(" — ")
+            if not en or not HANGUL.search(ko):
+                en, ko = m.group(2), ""
+            cur["items"].append({"en": en.strip(), "ko": ko.strip()})
+    for s in sections:
+        for i, it in enumerate(s["items"], 1):
+            it["id"] = f"{s['id']}-{i}"
+    return {"id": "team", "title": "의료진 소통 (CNS 턴)", "sections": [s for s in sections if s["items"]]}
+
+
 if __name__ == "__main__":
-    decks = [timmerman(), badiyan()]
+    decks = [team(), timmerman(), badiyan()]
     OUT.write_text(json.dumps({"decks": decks}, ensure_ascii=False, indent=1), encoding="utf-8")
     for d in decks:
         n = sum(len(s["items"]) for s in d["sections"])
