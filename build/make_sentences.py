@@ -2,6 +2,7 @@
 
 - Badiyan 문장집 PART 3 (통째 쉐도잉): "N. English — 한국어" 형식
 - Timmerman 면담 원고: "## N. 질문" 아래 "> " 인용 문단을 문장 단위로 분리
+- 진로 대화 handoff: "## N. 카테고리" 아래 "- " 한 줄이 한 문장
 
 출력 파일은 개인정보가 들어 있으므로 git에 올리지 않는다 (.gitignore).
 """
@@ -117,8 +118,30 @@ def team():
     return {"id": "team", "title": "의료진 소통 (CNS 턴)", "sections": [s for s in sections if s["items"]]}
 
 
+def handoff():
+    """진로 대화 문장: '## N. 카테고리' 아래 '- 문장'. [대괄호] 자리표시는 그대로 둔다."""
+    text = (MAT / "english-practice-handoff.md").read_text(encoding="utf-8")
+    sections, cur = [], None
+    for line in text.splitlines():
+        m = re.match(r"^## (\d+)\.\s*(.+)$", line)
+        if m:
+            cur = {"id": f"h{m.group(1)}", "title": f"{m.group(1)}. {m.group(2).strip()}", "context": "", "items": []}
+            sections.append(cur)
+            continue
+        if line.startswith("## "):
+            cur = None
+            continue
+        m = re.match(r"^- (.+)$", line)
+        if m and cur is not None:
+            cur["items"].append({"en": m.group(1).strip(), "ko": ""})
+    for s in sections:
+        for i, it in enumerate(s["items"], 1):
+            it["id"] = f"{s['id']}-{i}"
+    return {"id": "career", "title": "진로 대화 (면담·스몰토크)", "sections": [s for s in sections if s["items"]]}
+
+
 if __name__ == "__main__":
-    decks = [team(), timmerman(), badiyan()]
+    decks = [handoff(), team(), timmerman(), badiyan()]
     OUT.write_text(json.dumps({"decks": decks}, ensure_ascii=False, indent=1), encoding="utf-8")
     for d in decks:
         n = sum(len(s["items"]) for s in d["sections"])
