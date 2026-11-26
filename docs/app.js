@@ -50,6 +50,19 @@ function buildIndex() {
       deck.flat.push(item.id);
     }
   }
+  migrateIds();
+}
+// 예전 위치 기반 id(c1-3 등) → 문장 해시 id로 연습 기록을 한 번 옮긴다
+function migrateIds() {
+  const map = DATA.legacy; if (!map) return;
+  let moved = 0;
+  for (const [o, n] of Object.entries(map)) {
+    if (scores[o] && !scores[n]) { scores[n] = scores[o]; moved++; }
+    if (scores[o]) delete scores[o];
+  }
+  if (moved) LS.set("scores", scores);
+  const last = LS.get("lastId");
+  if (last && map[last]) LS.set("lastId", map[last]);
 }
 
 // ---------- 오디오 재생 ----------
@@ -435,6 +448,7 @@ function viewPractice(id) {
     <div class="card target">
       <div class="en" id="en">${words.map((w, k) => `<span class="w" data-k="${k}">${esc(w)}</span>`).join(" ")}</div>
       ${item.ko && settings.showKo ? `<div class="ko">${esc(item.ko)}</div>` : ""}
+      ${item.tip ? `<div class="say-tip">발음 · ${esc(item.tip)}</div>` : ""}
       <div class="ins" id="ins"></div>
     </div>
     <div class="controls">
